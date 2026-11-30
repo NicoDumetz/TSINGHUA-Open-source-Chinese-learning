@@ -66,16 +66,27 @@ test("saisie du pinyin avec tons et clavier de caractères chinois", async ({ pa
   await expect(page.locator(".feedback")).toContainText("Exactement !");
 });
 
-test("la liste de caractères limite la pratique de l’écriture", async ({ page }) => {
+test("la sélection personnalisée de l’écriture se fait par mot dans une fenêtre lisible", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Écriture", exact: true }).click();
-  await page.locator("#writing-scope").selectOption("lesson-3");
-  const options = page.locator("[data-practice-character]");
+  await page.locator("#writing-scope").selectOption("all");
+  await page.getByRole("button", { name: "Choisir les mots" }).click();
+  const dialog = page.getByRole("dialog", { name: "Choisis les mots à travailler" });
+  await expect(dialog).toBeVisible();
+  const options = dialog.locator("[data-practice-word]");
   await expect(options.first()).toBeVisible();
   const initialCount = await options.count();
-  const first = options.first();
-  await first.uncheck();
-  await expect(page.locator(".writing-character-picker > .subtle")).toContainText(`${initialCount - 1} caractère(s)`);
-  await page.locator("#writing-select-all").click();
-  await expect(page.locator(".writing-character-picker > .subtle")).toContainText(`${initialCount} caractère(s)`);
+  const lessonWords = vocabularyForScope("lesson-3").length;
+  await dialog.locator('[data-practice-lesson="lesson-3"]').uncheck();
+  await expect(dialog.locator(".writing-word-selection-count")).toContainText(`${initialCount - lessonWords} mots`);
+  await expect(dialog.locator('[data-practice-word^="lesson-3:"]:checked')).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Tout sélectionner" }).click();
+  await expect(dialog.locator(".writing-word-selection-count")).toContainText(`${initialCount} mots`);
+  await dialog.getByRole("button", { name: "Tout désélectionner" }).click();
+  await expect(dialog.locator(".writing-word-selection-count")).toContainText("0 mots sélectionnés");
+  await expect(dialog.getByRole("button", { name: "Terminé" })).toBeDisabled();
+  await options.first().check();
+  await expect(dialog.getByRole("button", { name: "Terminé" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Terminé" }).click();
+  await expect(page.locator("#writing-word option")).toHaveCount(1);
 });
