@@ -113,6 +113,11 @@ nav button.active:after {
   gap: 22px;
   align-items: center;
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
 .language-switch {
   width: 38px;
   height: 30px;
@@ -124,6 +129,22 @@ nav button.active:after {
   font-weight: 700;
 }
 .language-switch:hover {
+  border-color: #9eaf91;
+  background: #f4f7ef;
+}
+.theme-switch {
+  width: 32px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--green);
+  font-size: 19px;
+  line-height: 1;
+}
+.theme-switch:hover {
   border-color: #9eaf91;
   background: #f4f7ef;
 }
@@ -2088,6 +2109,12 @@ footer > span:last-child svg {
   nav {
     gap: 7px;
   }
+  .header-actions {
+    gap: 4px;
+  }
+  .theme-switch {
+    width: 29px;
+  }
   .brand {
     font-size: 21px;
   }
@@ -2492,4 +2519,182 @@ footer > span:last-child svg {
 .writing-word-summary > strong.memory-meaning {
   font-size: 20px;
   line-height: 1.4;
+}
+
+/* Dark theme */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e8eee8;
+  background: #151a17;
+  --green: #a5c795;
+  --orange: #e69a73;
+  --muted: #aab6ab;
+  --line: #39453d;
+}
+:root[data-theme="dark"] body {
+  color: #e8eee8;
+  background: #151a17;
+}
+:root[data-theme="dark"] header,
+:root[data-theme="dark"] footer {
+  border-color: #303a33;
+}
+:root[data-theme="dark"] nav button:not(.active),
+:root[data-theme="dark"] .level,
+:root[data-theme="dark"] .subtle,
+:root[data-theme="dark"] .page-heading > p,
+:root[data-theme="dark"] .section-heading p,
+:root[data-theme="dark"] .writing-credit,
+:root[data-theme="dark"] .writing-word-option-details small {
+  color: #aab6ab;
+}
+:root[data-theme="dark"] .language-switch,
+:root[data-theme="dark"] .theme-switch,
+:root[data-theme="dark"] .secondary,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .search,
+:root[data-theme="dark"] .dictionary-card,
+:root[data-theme="dark"] .quiz-setup,
+:root[data-theme="dark"] .quiz-setup select,
+:root[data-theme="dark"] .answer,
+:root[data-theme="dark"] .study-modal,
+:root[data-theme="dark"] .study-character,
+:root[data-theme="dark"] .grammar-grid article,
+:root[data-theme="dark"] .tone-guide,
+:root[data-theme="dark"] .example-box,
+:root[data-theme="dark"] .review-list button,
+:root[data-theme="dark"] .writing-sidebar,
+:root[data-theme="dark"] .writing-sidebar select,
+:root[data-theme="dark"] .writing-characters button,
+:root[data-theme="dark"] .writing-workspace,
+:root[data-theme="dark"] .writing-modes button.selected,
+:root[data-theme="dark"] .writing-board,
+:root[data-theme="dark"] .homophone-help,
+:root[data-theme="dark"] .writing-word-modal,
+:root[data-theme="dark"] .writing-word-option,
+:root[data-theme="dark"] .typing-answer,
+:root[data-theme="dark"] .writing-pinyin-entry,
+:root[data-theme="dark"] .writing-pinyin-entry input {
+  color: #e8eee8;
+  background: #222b25;
+  border-color: #3b473f;
+}
+:root[data-theme="dark"] .hanzi-paper,
+:root[data-theme="dark"] .back-paper,
+:root[data-theme="dark"] .front-paper {
+  color: #e8eee8;
+  background: #222b25;
+  border-color: #3b473f;
+}
+:root[data-theme="dark"] .hero-art:before {
+  background: #29382b;
+}
+:root[data-theme="dark"] .art-orbit {
+  border-color: #39453d;
+}
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .hero-note,
+:root[data-theme="dark"] .hanzi-paper small,
+:root[data-theme="dark"] .art-caption {
+  color: #aab6ab;
+}
+:root[data-theme="dark"] input:not([type="checkbox"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color: #e8eee8;
+  background-color: #1d251f;
+  border-color: #465349;
+}
+:root[data-theme="dark"] input::placeholder {
+  color: #9aa79c;
+}
+:root[data-theme="dark"] .primary {
+  color: #172019;
+  background: #a5c795;
+  border-color: #a5c795;
+}
+:root[data-theme="dark"] .primary:hover:not(:disabled) {
+  color: #172019;
+  background: #bad7aa;
+}
+:root[data-theme="dark"] .secondary:hover:not(:disabled),
+:root[data-theme="dark"] .language-switch:hover,
+:root[data-theme="dark"] .theme-switch:hover {
+  background: #303d33;
+}
+:root[data-theme="dark"] .theme-switch,
+:root[data-theme="dark"] .language-switch {
+  color: #dcebd6;
+}
+:root[data-theme="dark"] .lesson-card,
+:root[data-theme="dark"] .tip,
+:root[data-theme="dark"] .stats,
+:root[data-theme="dark"] .writing-word-lesson-heading {
+  color: #e8eee8;
+  background: #222b25;
+  border-color: #39453d;
+}
+:root[data-theme="dark"] .large-icon,
+:root[data-theme="dark"] .character-preview small,
+:root[data-theme="dark"] .round-arrow,
+:root[data-theme="dark"] .study-dots button,
+:root[data-theme="dark"] .filters button.selected,
+:root[data-theme="dark"] .writing-characters button.selected,
+:root[data-theme="dark"] .writing-word-option:has(input:checked) {
+  color: #c4ddb7;
+  background: #303e33;
+  border-color: #53674f;
+}
+:root[data-theme="dark"] .green,
+:root[data-theme="dark"] .success,
+:root[data-theme="dark"] .answer.correct {
+  color: #d0eac5;
+  background: #263b2b;
+}
+:root[data-theme="dark"] .orange {
+  color: #f0c49f;
+  background: #3b3025;
+}
+:root[data-theme="dark"] .purple {
+  color: #d6c9ed;
+  background: #332d40;
+}
+:root[data-theme="dark"] .error,
+:root[data-theme="dark"] .answer.incorrect {
+  color: #ffc1b6;
+  background: #442a29;
+}
+:root[data-theme="dark"] .lesson-status,
+:root[data-theme="dark"] .lesson-status.started,
+:root[data-theme="dark"] .lesson-status.done,
+:root[data-theme="dark"] .filters button,
+:root[data-theme="dark"] .writing-modes button {
+  color: #d3ddd2;
+  background: #29332c;
+  border-color: #414d43;
+}
+:root[data-theme="dark"] .writing-grid {
+  background:
+    linear-gradient(45deg, transparent 49.6%, #39453d 50%, transparent 50.4%),
+    linear-gradient(-45deg, transparent 49.6%, #39453d 50%, transparent 50.4%),
+    linear-gradient(0deg, transparent 49.6%, #39453d 50%, transparent 50.4%),
+    linear-gradient(90deg, transparent 49.6%, #39453d 50%, transparent 50.4%);
+}
+:root[data-theme="dark"] .writing-word-lesson-heading small,
+:root[data-theme="dark"] .writing-word-modal-actions,
+:root[data-theme="dark"] .writing-word-modal > .subtle {
+  color: #aab6ab;
+}
+:root[data-theme="dark"] .writing-word-modal > footer,
+:root[data-theme="dark"] .writing-word-modal-actions {
+  border-color: #39453d;
+}
+:root[data-theme="dark"] .writing-word-option-hanzi,
+:root[data-theme="dark"] .writing-word-lesson-heading strong {
+  color: #c4ddb7;
+}
+:root[data-theme="dark"] .writing-status,
+:root[data-theme="dark"] .audio-status,
+:root[data-theme="dark"] .writing-instruction {
+  color: #d4ded4;
 }

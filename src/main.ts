@@ -17,7 +17,7 @@ import {
 } from "./lessons";
 import { progress, saveProgress, storageAvailable } from "./progress";
 import { mountWriting, unmountWriting } from "./writing";
-import { getLanguage, lessonText, localize, setLanguage, wordText, type Language } from "./i18n";
+import { getLanguage, getTheme, lessonText, localize, setLanguage, setTheme, wordText, type Language, type Theme } from "./i18n";
 const icons: Record<string, string> = {
   book: '<path d="M12 7C8 4 4 4 2 5v14c3-1 6-1 10 2 4-3 7-3 10-2V5c-2-1-6-1-10 2v14"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -39,6 +39,8 @@ const icon = (name: string) =>
 type Page = "home" | "lessons" | "lesson" | "quiz" | "library" | "writing" | "oral";
 let page: Page = "home";
 let language: Language = getLanguage();
+let theme: Theme = getTheme();
+document.documentElement.dataset.theme = theme;
 let query = "";
 let libraryFilter = "all";
 let cardIndex = 0;
@@ -126,9 +128,12 @@ function header() {
           `<button data-page="${id}" class="${page === id ? "active" : ""}" ${page === id ? 'aria-current="page"' : ""}>${icon(i)}<span>${label}</span></button>`,
       )
       .join("")}</nav>
-    <div class="header-right"><button class="language-switch" id="language-switch" aria-label="${localize(language, "Passer le site en anglais", "Switch the site to French")}">${language === "fr" ? "EN" : "FR"}</button><span class="level"><i></i>Elementary Chinese</span><span class="avatar">你</span></div></header>`;
+    <div class="header-right"><div class="header-actions"><button class="language-switch" id="language-switch" aria-label="${localize(language, "Passer le site en anglais", "Switch the site to French")}">${language === "fr" ? "EN" : "FR"}</button><button class="theme-switch" id="theme-switch" aria-label="${theme === "dark" ? localize(language, "Activer le mode clair", "Enable light mode") : localize(language, "Activer le mode sombre", "Enable dark mode")}" title="${theme === "dark" ? localize(language, "Mode clair", "Light mode") : localize(language, "Mode sombre", "Dark mode")}">${theme === "dark" ? "☀" : "☾"}</button></div><span class="level"><i></i>Elementary Chinese</span><span class="avatar">你</span></div></header>`;
 }
 function render() {
+  document.documentElement.dataset.theme = theme;
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = theme === "dark" ? "#151a17" : "#f7f8f2";
   unmountWriting();
   unmountDictation();
   document.documentElement.lang = language;
@@ -534,6 +539,26 @@ function bind() {
     language = language === "fr" ? "en" : "fr";
     setLanguage(language);
     render();
+  });
+  on("#theme-switch", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    setTheme(theme);
+    document.documentElement.dataset.theme = theme;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = theme === "dark" ? "#151a17" : "#f7f8f2";
+    const button = document.querySelector<HTMLButtonElement>("#theme-switch");
+    if (button) {
+      button.textContent = theme === "dark" ? "☀" : "☾";
+      button.setAttribute(
+        "aria-label",
+        theme === "dark"
+          ? localize(language, "Activer le mode clair", "Enable light mode")
+          : localize(language, "Activer le mode sombre", "Enable dark mode"),
+      );
+      button.title = theme === "dark"
+        ? localize(language, "Mode clair", "Light mode")
+        : localize(language, "Mode sombre", "Dark mode");
+    }
   });
   document.querySelectorAll<HTMLAnchorElement>(".brand").forEach(
     (b) =>

@@ -1,6 +1,25 @@
 export type Language = "fr" | "en";
 
 const STORAGE_KEY = "hanzi-language";
+const THEME_STORAGE_KEY = "qimeng-theme";
+
+export type Theme = "light" | "dark";
+
+export const getTheme = (): Theme => {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+};
+
+export const setTheme = (theme: Theme) => {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // The theme still switches for this session when storage is unavailable.
+  }
+};
 
 export const getLanguage = (): Language => {
   try {
