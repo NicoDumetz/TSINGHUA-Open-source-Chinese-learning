@@ -17,6 +17,7 @@ import {
 } from "./lessons";
 import { progress, saveProgress, storageAvailable } from "./progress";
 import { mountWriting, unmountWriting } from "./writing";
+import { finalExamVocabulary } from "./final-exam";
 import { getLanguage, getTheme, lessonText, localize, setLanguage, setTheme, wordText, type Language, type Theme } from "./i18n";
 const icons: Record<string, string> = {
   book: '<path d="M12 7C8 4 4 4 2 5v14c3-1 6-1 10 2 4-3 7-3 10-2V5c-2-1-6-1-10 2v14"/>',
@@ -36,7 +37,7 @@ const icons: Record<string, string> = {
 const icon = (name: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.book}</svg>`;
 
-type Page = "home" | "lessons" | "lesson" | "quiz" | "library" | "writing" | "oral";
+type Page = "home" | "lessons" | "lesson" | "quiz" | "library" | "writing" | "oral" | "final";
 let page: Page = "home";
 let language: Language = getLanguage();
 let theme: Theme = getTheme();
@@ -118,6 +119,7 @@ function header() {
         ["home", "book", localize(language, "Mots", "Words")],
         ["lessons", "book", localize(language, "Leçons", "Lessons")],
         ["writing", "leaf", localize(language, "Écriture", "Writing")],
+        ["final", "trophy", localize(language, "Final", "Final exam")],
         ["quiz", "quiz", localize(language, "Quiz", "Quiz")],
         ["oral", "sound", localize(language, "Oral", "Listening")],
         ["library", "grid", localize(language, "Vocabulaire", "Vocabulary")],
@@ -138,7 +140,7 @@ function render() {
   unmountDictation();
   document.documentElement.lang = language;
   document.title = language === "fr" ? "Qimeng — apprendre le chinois" : "Qimeng — learn Chinese";
-  app.innerHTML = `${header()}<main data-active-lesson="${lesson.id}">${page === "home" ? home() : page === "lessons" ? lessonsPage() : page === "lesson" ? lessonPage() : page === "library" ? library() : page === "writing" ? writingPage() : page === "oral" && dictationActive ? '<div id="dictation-root"></div>' : quizView()}</main>
+  app.innerHTML = `${header()}<main data-active-lesson="${lesson.id}">${page === "home" ? home() : page === "lessons" ? lessonsPage() : page === "lesson" ? lessonPage() : page === "library" ? library() : page === "writing" ? writingPage() : page === "final" ? finalExamPage() : page === "oral" && dictationActive ? '<div id="dictation-root"></div>' : quizView()}</main>
     <footer><a class="brand small" href="#">启 <span>qimeng.</span></a><span>${localize(language, "Un mot à la fois, tout un monde à découvrir.", "One word at a time, a whole world to discover.")}</span><a class="contribute-link" href="https://github.com/NicoDumetz/TSINGHUA-Open-source-Chinese-learning" target="_blank" rel="noreferrer">${localize(language, "Contribuer sur GitHub", "Contribute on GitHub")}</a></footer>
     <div id="modal-root"></div><div id="toast" role="status"></div>`;
   bind();
@@ -148,6 +150,8 @@ function render() {
     );
   if (page === "writing")
     mountWriting(document.querySelector("#writing-root")!, vocabulary, writingStartIndex);
+  if (page === "final")
+    mountWriting(document.querySelector("#final-exam-root")!, finalExamVocabulary, 0, true);
   writingStartIndex = 0;
 }
 function navigate(next: Page) {
@@ -268,6 +272,10 @@ function library() {
 }
 function writingPage() {
   return `<section class="page-heading"><span class="eyebrow muted">${currentScopeLabel().toUpperCase()} · ${localize(language, "DU MOT AU GESTE", "FROM WORD TO GESTURE")}</span><h1>${localize(language, "Un trait après l’autre", "One stroke at a time")}<span class="accent">.</span></h1><p>${localize(language, "Apprends l’ordre des traits des", "Learn the stroke order of the")} ${uniqueCharacters.length} ${localize(language, "caractères qui composent tes", "characters in your")} ${vocabulary.length} ${localize(language, "mots.", "words.")}</p></section><div class="quiz-setup scope-picker"><label for="writing-scope">${localize(language, "Vocabulaire à écrire", "Vocabulary to write")}</label><select id="writing-scope">${scopeOptions()}</select></div><div id="writing-root"></div>`;
+}
+
+function finalExamPage() {
+  return `<section class="page-heading final-exam-heading"><span class="eyebrow muted">FINAL EXAM · ${finalExamVocabulary.length} VOCABULARY ITEMS</span><h1>Prépare ton examen final<span class="accent">.</span></h1><p>Tous les mots du document de révision, dans une seule liste. Retrouve le pinyin avec ses tons, puis écris chaque caractère de mémoire.</p></section><div class="final-exam-banner"><span class="final-exam-number">${finalExamVocabulary.length}</span><div><strong>Une liste complète, sans découpage en leçons</strong><p>Le sens anglais sert d’indice. Saisis le pinyin, vérifie-le, puis trace les caractères sans modèle.</p></div></div><div id="final-exam-root"></div>`;
 }
 const modeLabels: Record<QuizMode, string> = {
   recognize: "Pinyin → chinois",

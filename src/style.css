@@ -2520,6 +2520,107 @@ footer > span:last-child svg {
   font-size: 20px;
   line-height: 1.4;
 }
+.final-exam-heading {
+  margin-bottom: 24px;
+}
+.final-exam-banner {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin: 0 0 24px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.final-exam-number {
+  flex: 0 0 auto;
+  color: var(--green);
+  font-size: 32px;
+  font-weight: 600;
+}
+.final-exam-banner strong {
+  font-size: 13px;
+}
+.final-exam-banner p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.final-exam-position {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.final-exam-position strong {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.final-exam-memory-badge {
+  display: inline-flex;
+  margin: 0 auto 15px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1px;
+}
+.final-word-picker {
+  margin: 18px 0 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.final-word-picker .subtle {
+  margin: 0 0 9px;
+}
+.final-word-picker button {
+  width: 100%;
+}
+.final-word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  padding: 14px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.final-word-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+}
+.final-word-option:has(input:checked) {
+  border-color: #8ca773;
+  background: #eef4e7;
+}
+.final-word-option input {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: var(--green);
+}
+.final-word-number {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Dark theme */
 :root[data-theme="dark"] {
@@ -2692,6 +2793,29 @@ footer > span:last-child svg {
 :root[data-theme="dark"] .writing-word-option-hanzi,
 :root[data-theme="dark"] .writing-word-lesson-heading strong {
   color: #c4ddb7;
+}
+:root[data-theme="dark"] .final-exam-banner {
+  color: #e8eee8;
+  background: #222b25;
+  border-color: #39453d;
+}
+:root[data-theme="dark"] .final-exam-banner p,
+:root[data-theme="dark"] .final-exam-position strong {
+  color: #aab6ab;
+}
+:root[data-theme="dark"] .final-exam-memory-badge {
+  color: #c4ddb7;
+  background: #26352a;
+  border-color: #53674f;
+}
+:root[data-theme="dark"] .final-word-option {
+  color: #e8eee8;
+  background: #222b25;
+  border-color: #3b473f;
+}
+:root[data-theme="dark"] .final-word-option:has(input:checked) {
+  background: #303e33;
+  border-color: #53674f;
 }
 :root[data-theme="dark"] .writing-status,
 :root[data-theme="dark"] .audio-status,

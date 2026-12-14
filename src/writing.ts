@@ -15,6 +15,7 @@ let wordIndex = 0;
 let characterIndex = 0;
 let words: readonly LessonVocabulary[] = [];
 let selectedWordIds = new Set<string>();
+let finalExamMode = false;
 let mode: "observe" | WritingMode = "observe";
 let hidePinyinInMemory = false;
 let typedPinyin = "";
@@ -88,6 +89,7 @@ function convertToneNumbers(value: string) {
 function normalizeTypedPinyin(value: string) {
   return convertToneNumbers(value)
     .replace(/\s*\/\s*/g, "/")
+    .replace(/[()（）-]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -127,16 +129,18 @@ export function mountWriting(
   container: HTMLElement,
   selectedWords: readonly LessonVocabulary[],
   initialWord = 0,
+  examMode = false,
 ) {
   activeContainer = container;
   words = selectedWords;
+  finalExamMode = examMode;
   selectedWordIds = new Set(selectedWords.map(writingWordId));
-  hidePinyinInMemory = false;
+  hidePinyinInMemory = examMode;
   typedPinyin = "";
   pinyinFeedback = null;
   wordIndex = Math.min(initialWord, Math.max(0, words.length - 1));
   characterIndex = 0;
-  mode = "observe";
+  mode = examMode ? "memory" : "observe";
   draw();
 }
 
@@ -168,26 +172,26 @@ function draw() {
     wordsByLesson.set(item.lessonId, group);
   }
   let selectionAtModalOpen = new Set(selectedWordIds);
+  const poolIndex = pool.findIndex((item) => item.wordIndex === wordIndex && item.characterIndex === characterIndex);
+  const nextPoolTarget = pool[(poolIndex + 1) % pool.length];
   container.innerHTML = `
     <div class="writing-layout">
       <aside class="writing-sidebar">
-        <label for="writing-word">Le mot à travailler</label>
-        <select id="writing-word">${words.map((v, i) => selectedWordIds.has(writingWordId(v)) ? `<option value="${i}" ${i === wordIndex ? "selected" : ""}>${wordOptionLabel(v)}</option>` : "").join("")}</select>
-        <button class="secondary writing-random" id="writing-random" type="button">Choisir un caractère aléatoire</button>
+        ${finalExamMode ? `<div class="final-exam-position"><span class="eyebrow muted">MOT ${wordIndex + 1} / ${words.length}</span><strong>Indice en anglais</strong></div><label for="writing-word">Choisir un mot à réviser</label><select id="writing-word">${words.map((item, i) => selectedWordIds.has(writingWordId(item)) ? `<option value="${i}" ${i === wordIndex ? "selected" : ""}>${i + 1}. ${wordText(item, getLanguage()).meaning}</option>` : "").join("")}</select><div class="final-word-picker"><p class="subtle final-word-count">${selectedWordCountLabel()}</p><button class="secondary" id="open-final-word-picker" type="button">Choisir certains mots</button></div>` : `<label for="writing-word">Le mot à travailler</label><select id="writing-word">${words.map((v, i) => selectedWordIds.has(writingWordId(v)) ? `<option value="${i}" ${i === wordIndex ? "selected" : ""}>${wordOptionLabel(v)}</option>` : "").join("")}</select><button class="secondary writing-random" id="writing-random" type="button">Choisir un caractère aléatoire</button>`}
         <div class="writing-word-summary">
           <strong class="${mode === "memory" ? `memory-word${hidePinyinInMemory ? " memory-meaning" : ""}` : ""}">${mode === "memory" ? hidePinyinInMemory ? localizedWord.meaning : word.pinyin : word.hanzi}</strong>
           ${mode !== "memory" ? `<span class="pinyin">${word.pinyin}</span>` : ""}
           ${mode === "memory" && hidePinyinInMemory ? "" : `<p>${localizedWord.meaning}</p>`}
         </div>
-        ${mode === "memory" ? `<label class="writing-hide-pinyin"><input type="checkbox" id="writing-hide-pinyin" ${hidePinyinInMemory ? "checked" : ""}>Cacher le pinyin et garder le sens ${getLanguage() === "fr" ? "français" : "anglais"}</label>${hidePinyinInMemory ? `<div class="writing-pinyin-entry"><label for="writing-pinyin-answer">Écris le pinyin du mot</label><div><input id="writing-pinyin-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex. e4, ni3 hao3" value="${escapeAttribute(typedPinyin)}"><button class="secondary" id="check-writing-pinyin" type="button">Vérifier</button></div><small>Les numéros deviennent des accents en direct : e4 → è, ni3 hao3 → nǐ hǎo. Le ton neutre peut s’écrire 5.</small><p id="writing-pinyin-feedback" class="writing-pinyin-feedback ${pinyinFeedback || ""}" role="status" ${pinyinFeedback ? "" : "hidden"}>${pinyinFeedback === "correct" ? "Pinyin correct !" : pinyinFeedback === "incorrect" ? `À revoir. Réponse : ${word.pinyin}` : ""}</p></div>` : ""}` : ""}
+        ${mode === "memory" ? `${finalExamMode ? "" : `<label class="writing-hide-pinyin"><input type="checkbox" id="writing-hide-pinyin" ${hidePinyinInMemory ? "checked" : ""}>Cacher le pinyin et garder le sens ${getLanguage() === "fr" ? "français" : "anglais"}</label>`}${hidePinyinInMemory ? `<div class="writing-pinyin-entry"><label for="writing-pinyin-answer">${finalExamMode ? "Retrouve le pinyin avec les tons" : "Écris le pinyin du mot"}</label><div><input id="writing-pinyin-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex. e4, ni3 hao3" value="${escapeAttribute(typedPinyin)}"><button class="secondary" id="check-writing-pinyin" type="button">Vérifier</button></div><small>Les numéros deviennent des accents en direct : e4 → è, ni3 hao3 → nǐ hǎo. Le ton neutre peut s’écrire 5.</small><p id="writing-pinyin-feedback" class="writing-pinyin-feedback ${pinyinFeedback || ""}" role="status" ${pinyinFeedback ? "" : "hidden"}>${pinyinFeedback === "correct" ? "Pinyin correct !" : pinyinFeedback === "incorrect" ? `À revoir. Réponse : ${word.pinyin}` : ""}</p></div>` : ""}` : ""}
         <span class="eyebrow muted">${letters.length === 1 ? "UN CARACTÈRE" : "UN CARACTÈRE APRÈS L’AUTRE"}</span>
         <div class="writing-characters">${letters.map((c, i) => `<button class="${i === characterIndex ? "selected" : ""}" data-writing-character="${i}" aria-label="Caractère ${i + 1}" aria-pressed="${i === characterIndex}">${mode === "memory" ? i + 1 : c}<small>${progress.writing[characterKey(word.lessonId, c)]?.memory ? "✓" : i + 1}</small></button>`).join("")}</div>
         <p class="subtle">Les mots s’écrivent de gauche à droite. Travaille chaque caractère, puis recopie le mot entier sur papier.</p>
-        <div class="writing-word-picker"><strong>Entraînement personnalisé</strong><p class="subtle writing-word-selection-count">${selectedWordCountLabel()}</p><button class="secondary" id="open-writing-word-picker" type="button">Choisir les mots</button></div>
+        ${finalExamMode ? "" : `<div class="writing-word-picker"><strong>Entraînement personnalisé</strong><p class="subtle writing-word-selection-count">${selectedWordCountLabel()}</p><button class="secondary" id="open-writing-word-picker" type="button">Choisir les mots</button></div>`}
         <div class="writing-record"><strong>Ton entraînement sur ce caractère</strong><p>${progress.writing[characterKey(word.lessonId, char)]?.guided || 0} tracé(s) guidé(s) réussi(s)<br>${progress.writing[characterKey(word.lessonId, char)]?.memory || 0} tracé(s) sans modèle réussi(s)</p></div>
       </aside>
       <section class="writing-workspace" aria-label="Atelier de tracé">
-        <div class="writing-modes" role="group" aria-label="Mode d’écriture">${[
+        ${finalExamMode ? `<div class="final-exam-memory-badge">ÉCRITURE DE MÉMOIRE</div>` : `<div class="writing-modes" role="group" aria-label="Mode d’écriture">${[
           ["observe", "1. Observer"],
           ["guided", "2. Tracer"],
           ["memory", "3. De mémoire"],
@@ -196,15 +200,15 @@ function draw() {
             ([id, label]) =>
               `<button data-writing-mode="${id}" class="${mode === id ? "selected" : ""}" aria-pressed="${mode === id}">${label}</button>`,
           )
-          .join("")}</div>
+          .join("")}</div>`}
         <p class="writing-instruction">${mode === "observe" ? "Regarde l’ordre et le sens des traits, puis passe au tracé." : mode === "guided" ? "Suis le modèle avec ton doigt, ton stylet ou ta souris, dans l’ordre des traits." : `Écris le caractère ${characterIndex + 1} de « ${hidePinyinInMemory ? localizedWord.meaning : word.pinyin} », sans modèle ni indice automatique.`}</p>
         <div class="writing-board"><div class="writing-grid" aria-hidden="true"></div><div id="writer-mount"></div></div>
         <p id="writing-status" class="writing-status" role="status">Chargement du modèle…</p>
-        <div class="writing-actions"><button class="primary" id="writing-restart" disabled>${mode === "observe" ? "▶ Voir l’ordre des traits" : "Recommencer le tracé"}</button><button class="secondary" id="writing-next">${pool.length > 1 ? "Caractère suivant →" : "Recommencer ce caractère"}</button></div>
+        <div class="writing-actions"><button class="primary" id="writing-restart" disabled>${mode === "observe" ? "▶ Voir l’ordre des traits" : "Recommencer le tracé"}</button><button class="secondary" id="writing-next">${finalExamMode && nextPoolTarget?.wordIndex !== wordIndex ? "Mot suivant →" : pool.length > 1 ? "Caractère suivant →" : "Recommencer ce caractère"}</button></div>
         <p class="subtle">${mode === "memory" ? "Un tracé sans erreur est enregistré comme réussi. Besoin d’aide ? Reviens à « Tracer »." : "La forme, la direction et l’ordre des traits sont vérifiés pendant le tracé."}</p>
       </section>
     </div>
-    <div class="writing-word-modal-backdrop" id="writing-word-modal" hidden>
+    ${finalExamMode ? "" : `<div class="writing-word-modal-backdrop" id="writing-word-modal" hidden>
       <section class="writing-word-modal" role="dialog" aria-modal="true" aria-labelledby="writing-word-modal-title">
         <header><div><span class="eyebrow muted">ENTRAÎNEMENT PERSONNALISÉ</span><h2 id="writing-word-modal-title">Choisis les mots à travailler</h2></div><button class="icon-button" id="close-writing-word-picker" type="button" aria-label="Fermer">×</button></header>
         <p class="subtle">Sélectionne un ou plusieurs mots. L’exercice travaillera tous les caractères de chaque mot choisi.</p>
@@ -212,16 +216,19 @@ function draw() {
         <div class="writing-word-modal-list">${[...wordsByLesson].map(([lessonId, lessonWords]) => {
           const lesson = lessonById.get(lessonId);
           const selectedCount = lessonWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
-          return `<section class="writing-word-lesson-group"><label class="writing-word-lesson-heading"><input type="checkbox" data-practice-lesson="${escapeAttribute(lessonId)}" ${selectedCount === lessonWords.length ? "checked" : ""}><span><strong>Leçon ${lesson?.number ?? ""} — ${lesson?.title ?? lessonId}</strong><small data-lesson-selection-count="${escapeAttribute(lessonId)}">${selectedCount} / ${lessonWords.length} mots</small></span></label><div class="writing-word-lesson-words">${lessonWords.map((item) => `<label class="writing-word-option"><input type="checkbox" data-practice-word="${escapeAttribute(writingWordId(item))}" ${selectedWordIds.has(writingWordId(item)) ? "checked" : ""}><span class="writing-word-option-hanzi" lang="zh-CN">${item.hanzi}</span><span class="writing-word-option-details"><strong>${item.pinyin}</strong><small>${wordText(item, getLanguage()).meaning}</small></span></label>`).join("")}</div></section>`;
+          const groupTitle = lessonId === "final-exam" ? "Final exam · vocabulaire complet" : `Leçon ${lesson?.number ?? ""} — ${lesson?.title ?? lessonId}`;
+          return `<section class="writing-word-lesson-group"><label class="writing-word-lesson-heading"><input type="checkbox" data-practice-lesson="${escapeAttribute(lessonId)}" ${selectedCount === lessonWords.length ? "checked" : ""}><span><strong>${groupTitle}</strong><small data-lesson-selection-count="${escapeAttribute(lessonId)}">${selectedCount} / ${lessonWords.length} mots</small></span></label><div class="writing-word-lesson-words">${lessonWords.map((item) => `<label class="writing-word-option"><input type="checkbox" data-practice-word="${escapeAttribute(writingWordId(item))}" ${selectedWordIds.has(writingWordId(item)) ? "checked" : ""}><span class="writing-word-option-hanzi" lang="zh-CN">${item.hanzi}</span><span class="writing-word-option-details"><strong>${item.pinyin}</strong><small>${wordText(item, getLanguage()).meaning}</small></span></label>`).join("")}</div></section>`;
         }).join("")}</div>
         <p class="writing-word-picker-hint subtle">Sélectionne au moins un mot pour commencer l’entraînement.</p>
         <footer><button class="primary" id="finish-writing-word-picker" type="button">Terminé</button></footer>
       </section>
-    </div>
+    </div>`}
+    ${finalExamMode ? `<div class="writing-word-modal-backdrop" id="final-word-modal" hidden><section class="writing-word-modal final-word-modal" role="dialog" aria-modal="true" aria-labelledby="final-word-modal-title"><header><div><span class="eyebrow muted">FINAL EXAM · VOCABULAIRE</span><h2 id="final-word-modal-title">Choisis les mots à travailler</h2></div><button class="icon-button" id="close-final-word-picker" type="button" aria-label="Fermer">×</button></header><p class="subtle">Coche les mots que tu veux réviser. Le sens anglais reste visible comme indice ; le pinyin et les caractères ne sont pas affichés.</p><div class="writing-word-modal-actions"><div><button class="text-link" id="select-all-final-words" type="button">Tout sélectionner</button><button class="text-link" id="deselect-all-final-words" type="button">Tout désélectionner</button></div><span class="final-word-modal-count">${selectedWordCountLabel()}</span></div><div class="final-word-list">${words.map((item, i) => `<label class="final-word-option"><input type="checkbox" data-final-word="${escapeAttribute(writingWordId(item))}" ${selectedWordIds.has(writingWordId(item)) ? "checked" : ""}><span class="final-word-number">${i + 1}.</span><span>${wordText(item, getLanguage()).meaning}</span></label>`).join("")}</div><p class="subtle">Garde au moins un mot dans ta sélection.</p><footer><button class="primary" id="finish-final-word-picker" type="button">Terminé</button></footer></section></div>` : ""}
     <aside class="tip"><span class="tip-character">字</span><div><strong>Observer → tracer → retrouver de mémoire.</strong><p>Commence par regarder l’animation. Trace ensuite avec le guide, puis essaie sans modèle. La validation aide à apprendre les traits ; elle ne remplace pas la pratique sur papier.</p></div></aside>
     <p class="writing-credit">Animation et vérification : <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> · Données : <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noreferrer">Make Me a Hanzi / Arphic</a> · <a href="./strokes/ARPHICPL.TXT" target="_blank">Licence</a></p>`;
   container.querySelector("#writer-mount")!.append(target);
-  container.querySelector<HTMLButtonElement>("#writing-random")!.onclick = () => {
+  const randomButton = container.querySelector<HTMLButtonElement>("#writing-random");
+  if (randomButton) randomButton.onclick = () => {
     const next = randomCharacterTarget();
     if (!next) return;
     wordIndex = next.wordIndex;
@@ -229,15 +236,76 @@ function draw() {
     resetPinyinAttempt();
     draw();
   };
-  container.querySelector<HTMLSelectElement>("#writing-word")!.onchange = (
-    e,
-  ) => {
+  const wordSelect = container.querySelector<HTMLSelectElement>("#writing-word");
+  if (wordSelect) wordSelect.onchange = (e) => {
     wordIndex = Number((e.target as HTMLSelectElement).value);
     characterIndex = 0;
     resetPinyinAttempt();
     draw();
   };
-  const wordModal = container.querySelector<HTMLDivElement>("#writing-word-modal")!;
+  const finalWordModal = container.querySelector<HTMLDivElement>("#final-word-modal");
+  if (finalWordModal) {
+    const updateFinalWordCount = () => {
+      container.querySelectorAll<HTMLElement>(".final-word-count, .final-word-modal-count").forEach((element) => {
+        element.textContent = selectedWordCountLabel();
+      });
+      const finish = container.querySelector<HTMLButtonElement>("#finish-final-word-picker");
+      if (finish) finish.disabled = selectedWordIds.size === 0;
+    };
+    const closeFinalWordPicker = () => {
+      finalWordModal.hidden = true;
+      if (selectedWordIds.size === 0) selectedWordIds = new Set(selectionAtModalOpen);
+      if (!selectedWordIds.has(writingWordId(words[wordIndex]))) {
+        const next = practicePool()[0];
+        wordIndex = next.wordIndex;
+        characterIndex = next.characterIndex;
+        resetPinyinAttempt();
+      }
+      draw();
+      container.querySelector<HTMLButtonElement>("#open-final-word-picker")?.focus();
+    };
+    container.querySelector<HTMLButtonElement>("#open-final-word-picker")!.onclick = () => {
+      selectionAtModalOpen = new Set(selectedWordIds);
+      finalWordModal.hidden = false;
+      finalWordModal.querySelector<HTMLInputElement>("[data-final-word]")?.focus();
+    };
+    container.querySelector<HTMLButtonElement>("#close-final-word-picker")!.onclick = closeFinalWordPicker;
+    container.querySelector<HTMLButtonElement>("#finish-final-word-picker")!.onclick = closeFinalWordPicker;
+    finalWordModal.onclick = (event) => {
+      if (event.target === finalWordModal) closeFinalWordPicker();
+    };
+    finalWordModal.onkeydown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeFinalWordPicker();
+      }
+    };
+    container.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
+      checkbox.onchange = () => {
+        const wordId = checkbox.dataset.finalWord!;
+        if (checkbox.checked) selectedWordIds.add(wordId);
+        else selectedWordIds.delete(wordId);
+        updateFinalWordCount();
+      };
+    });
+    container.querySelector<HTMLButtonElement>("#select-all-final-words")!.onclick = () => {
+      selectedWordIds = new Set(words.map(writingWordId));
+      container.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
+        checkbox.checked = true;
+      });
+      updateFinalWordCount();
+    };
+    container.querySelector<HTMLButtonElement>("#deselect-all-final-words")!.onclick = () => {
+      selectedWordIds.clear();
+      container.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
+        checkbox.checked = false;
+      });
+      updateFinalWordCount();
+    };
+    updateFinalWordCount();
+  }
+  const wordModal = container.querySelector<HTMLDivElement>("#writing-word-modal");
+  if (wordModal) {
   const updateLessonSelectionControls = () => {
     for (const [lessonId, lessonWords] of wordsByLesson) {
       const selectedCount = lessonWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
@@ -322,6 +390,7 @@ function draw() {
     updateWordSelectionCount();
   };
   updateWordSelectionCount();
+  }
   const hidePinyinToggle = container.querySelector<HTMLInputElement>("#writing-hide-pinyin");
   if (hidePinyinToggle) hidePinyinToggle.onchange = () => {
     hidePinyinInMemory = hidePinyinToggle.checked;
@@ -357,7 +426,7 @@ function draw() {
       (b) =>
         (b.onclick = () => {
           characterIndex = Number(b.dataset.writingCharacter);
-            resetPinyinAttempt();
+          if (!finalExamMode) resetPinyinAttempt();
           draw();
         }),
     );
@@ -373,9 +442,10 @@ function draw() {
     const available = practicePool();
     const current = available.findIndex((item) => item.wordIndex === wordIndex && item.characterIndex === characterIndex);
     const next = available[(current + 1) % available.length];
+    const previousWordIndex = wordIndex;
     wordIndex = next.wordIndex;
     characterIndex = next.characterIndex;
-    resetPinyinAttempt();
+    if (!finalExamMode || wordIndex !== previousWordIndex) resetPinyinAttempt();
     draw();
   };
   void initialize();
