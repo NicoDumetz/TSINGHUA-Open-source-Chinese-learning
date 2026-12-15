@@ -2569,6 +2569,37 @@ footer > span:last-child svg {
   font-size: 11px;
   font-weight: 500;
 }
+.final-answer-reveals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: -10px 0 16px;
+}
+.final-answer-reveals button {
+  justify-content: center;
+  padding: 9px 7px;
+  font-size: 11px;
+}
+.final-answer-reveal {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--green);
+  background: #f5f8f0;
+  font-family: "Noto Serif SC", serif;
+  font-size: 21px !important;
+  text-align: center;
+}
+.final-answer-reveal[hidden] {
+  display: none;
+}
+.final-answer-pinyin {
+  color: var(--orange);
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px !important;
+}
 .final-exam-memory-badge {
   display: inline-flex;
   margin: 0 auto 15px;

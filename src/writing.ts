@@ -19,6 +19,8 @@ let selectedWordIds = new Set<string>();
 let finalExamMode = false;
 let mode: "observe" | WritingMode = "observe";
 let hidePinyinInMemory = false;
+let showFinalCharacters = false;
+let showFinalPinyin = false;
 let typedPinyin = "";
 let pinyinFeedback: "correct" | "incorrect" | null = null;
 let resizeObserver: ResizeObserver | undefined;
@@ -159,6 +161,8 @@ export function mountWriting(
     ? loadFinalExamSelection(selectedWords)
     : new Set(selectedWords.map(writingWordId));
   hidePinyinInMemory = examMode;
+  showFinalCharacters = false;
+  showFinalPinyin = false;
   typedPinyin = "";
   pinyinFeedback = null;
   wordIndex = Math.min(initialWord, Math.max(0, words.length - 1));
@@ -206,6 +210,7 @@ function draw() {
           ${mode !== "memory" ? `<span class="pinyin">${word.pinyin}</span>` : ""}
           ${mode === "memory" && hidePinyinInMemory ? "" : `<p>${localizedWord.meaning}</p>`}
         </div>
+        ${finalExamMode ? `<div class="final-answer-reveals"><button class="secondary" id="toggle-final-characters" type="button" aria-expanded="${showFinalCharacters}">${showFinalCharacters ? "Masquer les caractères" : "Voir les caractères"}</button><button class="secondary" id="toggle-final-pinyin" type="button" aria-expanded="${showFinalPinyin}">${showFinalPinyin ? "Masquer le pinyin" : "Voir le pinyin"}</button><p class="final-answer-reveal" id="final-characters-answer" lang="zh-CN" ${showFinalCharacters ? "" : "hidden"}>${word.hanzi}</p><p class="final-answer-reveal final-answer-pinyin" id="final-pinyin-answer" ${showFinalPinyin ? "" : "hidden"}>${word.pinyin}</p></div>` : ""}
         ${mode === "memory" ? `${finalExamMode ? "" : `<label class="writing-hide-pinyin"><input type="checkbox" id="writing-hide-pinyin" ${hidePinyinInMemory ? "checked" : ""}>Cacher le pinyin et garder le sens ${getLanguage() === "fr" ? "français" : "anglais"}</label>`}${hidePinyinInMemory ? `<div class="writing-pinyin-entry"><label for="writing-pinyin-answer">${finalExamMode ? "Retrouve le pinyin avec les tons" : "Écris le pinyin du mot"}</label><div><input id="writing-pinyin-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex. e4, ni3 hao3" value="${escapeAttribute(typedPinyin)}"><button class="secondary" id="check-writing-pinyin" type="button">Vérifier</button></div><small>Les numéros deviennent des accents en direct : e4 → è, ni3 hao3 → nǐ hǎo. Le ton neutre peut s’écrire 5.</small><p id="writing-pinyin-feedback" class="writing-pinyin-feedback ${pinyinFeedback || ""}" role="status" ${pinyinFeedback ? "" : "hidden"}>${pinyinFeedback === "correct" ? "Pinyin correct !" : pinyinFeedback === "incorrect" ? `À revoir. Réponse : ${word.pinyin}` : ""}</p></div>` : ""}` : ""}
         <span class="eyebrow muted">${letters.length === 1 ? "UN CARACTÈRE" : "UN CARACTÈRE APRÈS L’AUTRE"}</span>
         <div class="writing-characters">${letters.map((c, i) => `<button class="${i === characterIndex ? "selected" : ""}" data-writing-character="${i}" aria-label="Caractère ${i + 1}" aria-pressed="${i === characterIndex}">${mode === "memory" ? i + 1 : c}<small>${progress.writing[characterKey(word.lessonId, c)]?.memory ? "✓" : i + 1}</small></button>`).join("")}</div>
@@ -265,6 +270,22 @@ function draw() {
     characterIndex = 0;
     resetPinyinAttempt();
     draw();
+  };
+  const finalCharactersToggle = container.querySelector<HTMLButtonElement>("#toggle-final-characters");
+  if (finalCharactersToggle) finalCharactersToggle.onclick = () => {
+    showFinalCharacters = !showFinalCharacters;
+    const answer = container.querySelector<HTMLElement>("#final-characters-answer");
+    finalCharactersToggle.textContent = showFinalCharacters ? "Masquer les caractères" : "Voir les caractères";
+    finalCharactersToggle.setAttribute("aria-expanded", String(showFinalCharacters));
+    if (answer) answer.hidden = !showFinalCharacters;
+  };
+  const finalPinyinToggle = container.querySelector<HTMLButtonElement>("#toggle-final-pinyin");
+  if (finalPinyinToggle) finalPinyinToggle.onclick = () => {
+    showFinalPinyin = !showFinalPinyin;
+    const answer = container.querySelector<HTMLElement>("#final-pinyin-answer");
+    finalPinyinToggle.textContent = showFinalPinyin ? "Masquer le pinyin" : "Voir le pinyin";
+    finalPinyinToggle.setAttribute("aria-expanded", String(showFinalPinyin));
+    if (answer) answer.hidden = !showFinalPinyin;
   };
   const finalWordModal = container.querySelector<HTMLDivElement>("#final-word-modal");
   if (finalWordModal) {
