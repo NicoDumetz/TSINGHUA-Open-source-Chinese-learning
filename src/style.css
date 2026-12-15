@@ -2629,6 +2629,19 @@ footer > span:last-child svg {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.final-word-hanzi {
+  flex: 0 0 auto;
+  color: var(--green);
+  font-family: "Noto Serif SC", serif;
+  font-size: 20px;
+  line-height: 1;
+}
+.final-word-meaning {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--muted);
+  text-align: right;
+}
 
 /* Dark theme */
 :root[data-theme="dark"] {
@@ -2820,6 +2833,12 @@ footer > span:last-child svg {
   color: #e8eee8;
   background: #222b25;
   border-color: #3b473f;
+}
+:root[data-theme="dark"] .final-word-hanzi {
+  color: #c4ddb7;
+}
+:root[data-theme="dark"] .final-word-meaning {
+  color: #aab6ab;
 }
 :root[data-theme="dark"] .final-word-option:has(input:checked) {
   background: #303e33;
