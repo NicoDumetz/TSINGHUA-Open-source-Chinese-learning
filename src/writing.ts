@@ -5,6 +5,7 @@ import { getLanguage, wordText } from "./i18n";
 import { lessonById } from "./lessons";
 
 const cache = new Map<string, CharacterJson>();
+const FINAL_EXAM_SELECTION_KEY = "tsinghua-final-exam-selected-words-v1";
 const target = document.createElement("div");
 target.className = "writing-target";
 target.setAttribute("aria-label", "Zone de tracé du caractère");
@@ -37,6 +38,26 @@ function randomCharacterTarget() {
 
 function writingWordId(word: LessonVocabulary) {
   return `${word.lessonId}:${word.hanzi}`;
+}
+
+function saveFinalExamSelection() {
+  try {
+    localStorage.setItem(FINAL_EXAM_SELECTION_KEY, JSON.stringify([...selectedWordIds]));
+  } catch {
+    // Keep the practice usable when browser storage is unavailable or full.
+  }
+}
+
+function loadFinalExamSelection(allWords: readonly LessonVocabulary[]) {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(FINAL_EXAM_SELECTION_KEY) || "null");
+    if (!Array.isArray(stored)) return new Set(allWords.map(writingWordId));
+    const available = new Set(allWords.map(writingWordId));
+    const valid = stored.filter((id): id is string => typeof id === "string" && available.has(id));
+    return valid.length ? new Set(valid) : new Set(allWords.map(writingWordId));
+  } catch {
+    return new Set(allWords.map(writingWordId));
+  }
 }
 
 function selectedWordCountLabel() {
@@ -134,7 +155,9 @@ export function mountWriting(
   activeContainer = container;
   words = selectedWords;
   finalExamMode = examMode;
-  selectedWordIds = new Set(selectedWords.map(writingWordId));
+  selectedWordIds = examMode
+    ? loadFinalExamSelection(selectedWords)
+    : new Set(selectedWords.map(writingWordId));
   hidePinyinInMemory = examMode;
   typedPinyin = "";
   pinyinFeedback = null;
@@ -254,7 +277,10 @@ function draw() {
     };
     const closeFinalWordPicker = () => {
       finalWordModal.hidden = true;
-      if (selectedWordIds.size === 0) selectedWordIds = new Set(selectionAtModalOpen);
+      if (selectedWordIds.size === 0) {
+        selectedWordIds = new Set(selectionAtModalOpen);
+        saveFinalExamSelection();
+      }
       if (!selectedWordIds.has(writingWordId(words[wordIndex]))) {
         const next = practicePool()[0];
         wordIndex = next.wordIndex;
@@ -285,11 +311,13 @@ function draw() {
         const wordId = checkbox.dataset.finalWord!;
         if (checkbox.checked) selectedWordIds.add(wordId);
         else selectedWordIds.delete(wordId);
+        saveFinalExamSelection();
         updateFinalWordCount();
       };
     });
     container.querySelector<HTMLButtonElement>("#select-all-final-words")!.onclick = () => {
       selectedWordIds = new Set(words.map(writingWordId));
+      saveFinalExamSelection();
       container.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
         checkbox.checked = true;
       });
@@ -297,6 +325,7 @@ function draw() {
     };
     container.querySelector<HTMLButtonElement>("#deselect-all-final-words")!.onclick = () => {
       selectedWordIds.clear();
+      saveFinalExamSelection();
       container.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
         checkbox.checked = false;
       });
