@@ -201,19 +201,28 @@ function draw() {
   const finalWordsByLesson = new Map<string, LessonVocabulary[]>();
   const finalWordsByTopic = new Map<string, LessonVocabulary[]>();
   if (finalExamMode) {
-    const positionWords = new Set(["北边", "南边", "东边", "西边", "左边", "右边", "上边", "下边", "后边", "里", "上", "下", "旁边"]);
-    const placeWords = new Set(["图书馆", "学校", "办公楼", "教学楼", "教室", "宿舍", "卫生间", "大学", "电影院", "车棚", "楼", "楼上"]);
-    const timeWords = new Set(["今天", "明天", "昨天", "现在", "时候", "时间", "早上", "上午", "中午", "下午", "晚上", "早", "点", "分", "半", "刻", "一会儿", "星期", "月", "号", "年", "上课", "下课", "开始", "差"]);
-    const numberWords = new Set(["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "两", "几", "百", "千", "万", "五十", "大部分", "部分", "第", "第一"]);
+    const topicDefinitions: readonly [string, ReadonlySet<string>][] = [
+      ["1. Positions et directions", new Set(["北边", "南边", "东边", "西边", "左边", "右边", "上边", "下边", "后边", "里", "上", "下", "旁边", "这儿", "那儿"])],
+      ["2. Lieux et bâtiments", new Set(["图书馆", "学校", "办公楼", "教学楼", "教室", "宿舍", "卫生间", "大学", "电影院", "车棚", "楼", "楼上"])],
+      ["3. Temps et horaires", new Set(["今天", "明天", "昨天", "现在", "时候", "时间", "早上", "上午", "中午", "下午", "晚上", "早", "点", "分", "半", "刻", "一会儿", "星期", "月", "号", "年", "空儿", "差"])],
+      ["4. Nombres et quantités", new Set(["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "两", "几", "百", "千", "万", "五十", "大部分", "部分", "第", "第一", "个", "本"])],
+      ["5. Études et spécialités", new Set(["专业", "国际", "关系", "中文", "汉语", "日语", "系", "现代", "文学", "教学", "课", "讲座"])],
+      ["6. Personnes et relations", new Set(["老师", "学生", "留学生", "研究生", "同学", "同屋", "朋友", "人", "国", "名字", "姓"])],
+      ["7. Verbes et activités", new Set(["是", "有", "没有", "在", "去", "来", "玩儿", "见", "开始", "上课", "下课", "知道", "认识", "听说", "介绍", "叫"])],
+      ["8. Objets et loisirs", new Set(["自行车", "车", "钥匙", "桌子", "书", "课本", "词典", "杂志", "音乐", "电影", "事"])],
+      ["9. Questions et démonstratifs", new Set(["什么", "谁", "哪", "哪儿", "那", "这", "吗", "呢"])],
+      ["10. Adjectifs et connecteurs", new Set(["好", "高兴", "对", "有名", "很", "也", "可是", "当然", "不", "太了", "就是", "不用"])],
+      ["11. Expressions courantes", new Set(["你好", "谢谢", "不客气", "请问", "对不起", "没关系", "不用谢", "没问题", "欢迎", "一下儿"])],
+      ["12. Pronoms et particules", new Set(["我", "你", "他", "她", "您", "们", "我们", "的", "吧"])],
+    ];
+    for (const [topic] of topicDefinitions) finalWordsByTopic.set(topic, []);
+    finalWordsByTopic.set("Other", []);
     for (const item of words) {
       const sourceLessonId = allVocabulary.find((source) => source.hanzi === item.hanzi)?.lessonId || "other";
       const group = finalWordsByLesson.get(sourceLessonId) || [];
       group.push(item);
       finalWordsByLesson.set(sourceLessonId, group);
-      const topic = positionWords.has(item.hanzi) ? "Positions et directions"
-        : placeWords.has(item.hanzi) ? "Lieux et bâtiments"
-          : timeWords.has(item.hanzi) ? "Temps et horaires"
-            : numberWords.has(item.hanzi) ? "Nombres et quantités" : "Autres mots";
+      const topic = topicDefinitions.find(([, characters]) => characters.has(item.hanzi))?.[0] || "Other";
       const topicGroup = finalWordsByTopic.get(topic) || [];
       topicGroup.push(item);
       finalWordsByTopic.set(topic, topicGroup);
@@ -222,7 +231,7 @@ function draw() {
   let selectionAtModalOpen = new Set(selectedWordIds);
   const poolIndex = pool.findIndex((item) => item.wordIndex === wordIndex && item.characterIndex === characterIndex);
   const nextPoolTarget = pool[(poolIndex + 1) % pool.length];
-  const renderFinalWordGroups = (groups: Map<string, LessonVocabulary[]>, grouping: "lesson" | "topic") => [...groups].map(([groupId, groupWords]) => {
+  const renderFinalWordGroups = (groups: Map<string, LessonVocabulary[]>, grouping: "lesson" | "topic") => [...groups].filter(([, groupWords]) => groupWords.length > 0).map(([groupId, groupWords]) => {
     const lesson = grouping === "lesson" ? lessonById.get(groupId) : undefined;
     const title = grouping === "topic" ? groupId : lesson ? `Leçon ${lesson.number} — ${lesson.title}` : "Other";
     const selectedCount = groupWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
