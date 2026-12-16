@@ -199,17 +199,37 @@ function draw() {
     wordsByLesson.set(item.lessonId, group);
   }
   const finalWordsByLesson = new Map<string, LessonVocabulary[]>();
+  const finalWordsByTopic = new Map<string, LessonVocabulary[]>();
   if (finalExamMode) {
+    const positionWords = new Set(["北边", "南边", "东边", "西边", "左边", "右边", "上边", "下边", "后边", "里", "上", "下", "旁边"]);
+    const placeWords = new Set(["图书馆", "学校", "办公楼", "教学楼", "教室", "宿舍", "卫生间", "大学", "电影院", "车棚", "楼", "楼上"]);
+    const timeWords = new Set(["今天", "明天", "昨天", "现在", "时候", "时间", "早上", "上午", "中午", "下午", "晚上", "早", "点", "分", "半", "刻", "一会儿", "星期", "月", "号", "年", "上课", "下课", "开始", "差"]);
+    const numberWords = new Set(["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "两", "几", "百", "千", "万", "五十", "大部分", "部分", "第", "第一"]);
     for (const item of words) {
       const sourceLessonId = allVocabulary.find((source) => source.hanzi === item.hanzi)?.lessonId || "other";
       const group = finalWordsByLesson.get(sourceLessonId) || [];
       group.push(item);
       finalWordsByLesson.set(sourceLessonId, group);
+      const topic = positionWords.has(item.hanzi) ? "Positions et directions"
+        : placeWords.has(item.hanzi) ? "Lieux et bâtiments"
+          : timeWords.has(item.hanzi) ? "Temps et horaires"
+            : numberWords.has(item.hanzi) ? "Nombres et quantités" : "Autres mots";
+      const topicGroup = finalWordsByTopic.get(topic) || [];
+      topicGroup.push(item);
+      finalWordsByTopic.set(topic, topicGroup);
     }
   }
   let selectionAtModalOpen = new Set(selectedWordIds);
   const poolIndex = pool.findIndex((item) => item.wordIndex === wordIndex && item.characterIndex === characterIndex);
   const nextPoolTarget = pool[(poolIndex + 1) % pool.length];
+  const renderFinalWordGroups = (groups: Map<string, LessonVocabulary[]>, grouping: "lesson" | "topic") => [...groups].map(([groupId, groupWords]) => {
+    const lesson = grouping === "lesson" ? lessonById.get(groupId) : undefined;
+    const title = grouping === "topic" ? groupId : lesson ? `Leçon ${lesson.number} — ${lesson.title}` : "Other";
+    const selectedCount = groupWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
+    const groupAttribute = grouping === "lesson" ? "data-final-lesson" : "data-final-topic";
+    const countAttribute = grouping === "lesson" ? "data-final-lesson-count" : "data-final-topic-count";
+    return `<details class="final-word-group" open><summary class="final-word-collapse"><span class="final-word-chevron" aria-hidden="true">⌄</span><span class="final-word-group-title"><strong>${title}</strong><small ${countAttribute}="${escapeAttribute(groupId)}">${selectedCount} / ${groupWords.length} mots</small></span><label class="final-word-group-select" title="Sélectionner ou désélectionner tous les mots de ce groupe"><input type="checkbox" ${groupAttribute}="${escapeAttribute(groupId)}" ${selectedCount === groupWords.length ? "checked" : ""}><span>Tout le groupe</span></label></summary><div class="final-word-items">${groupWords.map((item) => `<label class="final-word-option"><input type="checkbox" data-final-word="${escapeAttribute(writingWordId(item))}" ${selectedWordIds.has(writingWordId(item)) ? "checked" : ""}><span class="final-word-number">${words.indexOf(item) + 1}.</span><span class="final-word-hanzi" lang="zh-CN">${item.hanzi}</span><span class="final-word-meaning">${wordText(item, getLanguage()).meaning}</span></label>`).join("")}</div></details>`;
+  }).join("");
   container.innerHTML = `
     <div class="writing-layout">
       <aside class="writing-sidebar">
@@ -241,7 +261,7 @@ function draw() {
         <p class="writing-instruction">${mode === "observe" ? "Regarde l’ordre et le sens des traits, puis passe au tracé." : mode === "guided" ? "Suis le modèle avec ton doigt, ton stylet ou ta souris, dans l’ordre des traits." : `Écris le caractère ${characterIndex + 1} de « ${hidePinyinInMemory ? localizedWord.meaning : word.pinyin} », sans modèle ni indice automatique.`}</p>
         <div class="writing-board"><div class="writing-grid" aria-hidden="true"></div><div id="writer-mount"></div></div>
         <p id="writing-status" class="writing-status" role="status">Chargement du modèle…</p>
-        <div class="writing-actions"><button class="primary" id="writing-restart" disabled>${mode === "observe" ? "▶ Voir l’ordre des traits" : "Recommencer le tracé"}</button><button class="secondary" id="writing-next">${finalExamMode && nextPoolTarget?.wordIndex !== wordIndex ? "Mot suivant →" : pool.length > 1 ? "Caractère suivant →" : "Recommencer ce caractère"}</button></div>
+        <div class="writing-actions"><button class="primary" id="writing-restart" disabled>${mode === "observe" ? "▶ Voir l’ordre des traits" : "Recommencer le tracé"}</button><button class="secondary" id="writing-next">${finalExamMode && nextPoolTarget?.wordIndex !== wordIndex ? "Mot suivant →" : pool.length > 1 ? "Caractère suivant →" : "Recommencer ce caractère"}</button>${finalExamMode ? `<button class="secondary" id="writing-random-word">Mot aléatoire</button>` : ""}</div>
         <p class="subtle">${mode === "memory" ? "Un tracé sans erreur est enregistré comme réussi. Besoin d’aide ? Reviens à « Tracer »." : "La forme, la direction et l’ordre des traits sont vérifiés pendant le tracé."}</p>
       </section>
     </div>
@@ -260,12 +280,7 @@ function draw() {
         <footer><button class="primary" id="finish-writing-word-picker" type="button">Terminé</button></footer>
       </section>
     </div>`}
-    ${finalExamMode ? `<div class="writing-word-modal-backdrop" id="final-word-modal" hidden><section class="writing-word-modal final-word-modal" role="dialog" aria-modal="true" aria-labelledby="final-word-modal-title"><header><div><span class="eyebrow muted">FINAL EXAM · VOCABULAIRE</span><h2 id="final-word-modal-title">Choisis les mots à travailler</h2></div><button class="icon-button" id="close-final-word-picker" type="button" aria-label="Fermer">×</button></header><p class="subtle">Coche les mots individuellement ou active/désactive une leçon entière. Les mots sans leçon sont dans « Other ».</p><div class="writing-word-modal-actions"><div><button class="text-link" id="select-all-final-words" type="button">Tout sélectionner</button><button class="text-link" id="deselect-all-final-words" type="button">Tout désélectionner</button></div><span class="final-word-modal-count">${selectedWordCountLabel()}</span></div><div class="final-word-list">${[...finalWordsByLesson].map(([lessonId, lessonWords]) => {
-      const lesson = lessonById.get(lessonId);
-      const title = lesson ? `Leçon ${lesson.number} — ${lesson.title}` : "Other";
-      const selectedCount = lessonWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
-      return `<section class="final-word-group"><label class="writing-word-lesson-heading"><input type="checkbox" data-final-lesson="${escapeAttribute(lessonId)}" ${selectedCount === lessonWords.length ? "checked" : ""}><span><strong>${title}</strong><small data-final-lesson-count="${escapeAttribute(lessonId)}">${selectedCount} / ${lessonWords.length} mots</small></span></label><div>${lessonWords.map((item) => `<label class="final-word-option"><input type="checkbox" data-final-word="${escapeAttribute(writingWordId(item))}" ${selectedWordIds.has(writingWordId(item)) ? "checked" : ""}><span class="final-word-number">${words.indexOf(item) + 1}.</span><span class="final-word-hanzi" lang="zh-CN">${item.hanzi}</span><span class="final-word-meaning">${wordText(item, getLanguage()).meaning}</span></label>`).join("")}</div></section>`;
-    }).join("")}</div><p class="subtle">Garde au moins un mot dans ta sélection.</p><footer><button class="primary" id="finish-final-word-picker" type="button">Terminé</button></footer></section></div>` : ""}
+    ${finalExamMode ? `<div class="writing-word-modal-backdrop" id="final-word-modal" hidden><section class="writing-word-modal final-word-modal" role="dialog" aria-modal="true" aria-labelledby="final-word-modal-title"><header><div><span class="eyebrow muted">FINAL EXAM · VOCABULAIRE</span><h2 id="final-word-modal-title">Choisis les mots à travailler</h2></div><button class="icon-button" id="close-final-word-picker" type="button" aria-label="Fermer">×</button></header><p class="subtle">Choisis des mots individuellement ou active un groupe entier. Les mots sans leçon ou thème ciblé apparaissent dans « Other ».</p><div class="final-word-tabs" role="tablist" aria-label="Organisation des mots"><button class="selected" id="final-tab-lessons" role="tab" aria-selected="true" aria-controls="final-panel-lessons" type="button">Par leçon</button><button id="final-tab-topics" role="tab" aria-selected="false" aria-controls="final-panel-topics" type="button">Par thème</button></div><div class="writing-word-modal-actions"><div><button class="text-link" id="select-all-final-words" type="button">Tout sélectionner</button><button class="text-link" id="deselect-all-final-words" type="button">Tout désélectionner</button></div><span class="final-word-modal-count">${selectedWordCountLabel()}</span></div><div id="final-panel-lessons" class="final-word-list final-word-panel" role="tabpanel" aria-labelledby="final-tab-lessons">${renderFinalWordGroups(finalWordsByLesson, "lesson")}</div><div id="final-panel-topics" class="final-word-list final-word-panel" role="tabpanel" aria-labelledby="final-tab-topics" hidden>${renderFinalWordGroups(finalWordsByTopic, "topic")}</div><p class="subtle">Garde au moins un mot dans ta sélection.</p><footer><button class="primary" id="finish-final-word-picker" type="button">Terminé</button></footer></section></div>` : ""}
     <aside class="tip"><span class="tip-character">字</span><div><strong>Observer → tracer → retrouver de mémoire.</strong><p>Commence par regarder l’animation. Trace ensuite avec le guide, puis essaie sans modèle. La validation aide à apprendre les traits ; elle ne remplace pas la pratique sur papier.</p></div></aside>
     <p class="writing-credit">Animation et vérification : <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> · Données : <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noreferrer">Make Me a Hanzi / Arphic</a> · <a href="./strokes/ARPHICPL.TXT" target="_blank">Licence</a></p>`;
   container.querySelector("#writer-mount")!.append(target);
@@ -275,6 +290,18 @@ function draw() {
     if (!next) return;
     wordIndex = next.wordIndex;
     characterIndex = next.characterIndex;
+    resetPinyinAttempt();
+    draw();
+  };
+  const randomWordButton = container.querySelector<HTMLButtonElement>("#writing-random-word");
+  if (randomWordButton) randomWordButton.onclick = () => {
+    const selectedWordIndexes = [...new Set(practicePool().map((item) => item.wordIndex))];
+    const alternatives = selectedWordIndexes.length > 1
+      ? selectedWordIndexes.filter((selectedIndex) => selectedIndex !== wordIndex)
+      : selectedWordIndexes;
+    if (!alternatives.length) return;
+    wordIndex = alternatives[Math.floor(Math.random() * alternatives.length)];
+    characterIndex = 0;
     resetPinyinAttempt();
     draw();
   };
@@ -307,16 +334,23 @@ function draw() {
       container.querySelectorAll<HTMLElement>(".final-word-count, .final-word-modal-count").forEach((element) => {
         element.textContent = selectedWordCountLabel();
       });
-      for (const [lessonId, lessonWords] of finalWordsByLesson) {
-        const selectedCount = lessonWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
-        const lessonCheckbox = finalWordModal.querySelector<HTMLInputElement>(`[data-final-lesson="${CSS.escape(lessonId)}"]`);
-        if (lessonCheckbox) {
-          lessonCheckbox.checked = selectedCount === lessonWords.length;
-          lessonCheckbox.indeterminate = selectedCount > 0 && selectedCount < lessonWords.length;
+      finalWordModal.querySelectorAll<HTMLInputElement>("[data-final-word]").forEach((checkbox) => {
+        checkbox.checked = selectedWordIds.has(checkbox.dataset.finalWord!);
+      });
+      const updateGroup = (groups: Map<string, LessonVocabulary[]>, groupAttribute: string, countAttribute: string) => {
+        for (const [groupId, groupWords] of groups) {
+          const selectedCount = groupWords.filter((item) => selectedWordIds.has(writingWordId(item))).length;
+          const groupCheckbox = finalWordModal.querySelector<HTMLInputElement>(`[${groupAttribute}="${CSS.escape(groupId)}"]`);
+          if (groupCheckbox) {
+            groupCheckbox.checked = selectedCount === groupWords.length;
+            groupCheckbox.indeterminate = selectedCount > 0 && selectedCount < groupWords.length;
+          }
+          const count = finalWordModal.querySelector<HTMLElement>(`[${countAttribute}="${CSS.escape(groupId)}"]`);
+          if (count) count.textContent = `${selectedCount} / ${groupWords.length} mots`;
         }
-        const count = finalWordModal.querySelector<HTMLElement>(`[data-final-lesson-count="${CSS.escape(lessonId)}"]`);
-        if (count) count.textContent = `${selectedCount} / ${lessonWords.length} mots`;
-      }
+      };
+      updateGroup(finalWordsByLesson, "data-final-lesson", "data-final-lesson-count");
+      updateGroup(finalWordsByTopic, "data-final-topic", "data-final-topic-count");
       const finish = container.querySelector<HTMLButtonElement>("#finish-final-word-picker");
       if (finish) finish.disabled = selectedWordIds.size === 0;
     };
@@ -342,6 +376,22 @@ function draw() {
     };
     container.querySelector<HTMLButtonElement>("#close-final-word-picker")!.onclick = closeFinalWordPicker;
     container.querySelector<HTMLButtonElement>("#finish-final-word-picker")!.onclick = closeFinalWordPicker;
+    const setFinalWordView = (view: "lessons" | "topics") => {
+      const lessonsView = view === "lessons";
+      finalWordModal.querySelector<HTMLElement>("#final-panel-lessons")!.hidden = !lessonsView;
+      finalWordModal.querySelector<HTMLElement>("#final-panel-topics")!.hidden = lessonsView;
+      const lessonsTab = finalWordModal.querySelector<HTMLButtonElement>("#final-tab-lessons")!;
+      const topicsTab = finalWordModal.querySelector<HTMLButtonElement>("#final-tab-topics")!;
+      lessonsTab.classList.toggle("selected", lessonsView);
+      topicsTab.classList.toggle("selected", !lessonsView);
+      lessonsTab.setAttribute("aria-selected", String(lessonsView));
+      topicsTab.setAttribute("aria-selected", String(!lessonsView));
+    };
+    finalWordModal.querySelector<HTMLButtonElement>("#final-tab-lessons")!.onclick = () => setFinalWordView("lessons");
+    finalWordModal.querySelector<HTMLButtonElement>("#final-tab-topics")!.onclick = () => setFinalWordView("topics");
+    finalWordModal.querySelectorAll<HTMLLabelElement>(".final-word-group-select").forEach((label) => {
+      label.onclick = (event) => event.stopPropagation();
+    });
     finalWordModal.onclick = (event) => {
       if (event.target === finalWordModal) closeFinalWordPicker();
     };
@@ -368,8 +418,19 @@ function draw() {
           const wordId = writingWordId(item);
           if (checkbox.checked) selectedWordIds.add(wordId);
           else selectedWordIds.delete(wordId);
-          const wordCheckbox = finalWordModal.querySelector<HTMLInputElement>(`[data-final-word="${CSS.escape(wordId)}"]`);
-          if (wordCheckbox) wordCheckbox.checked = checkbox.checked;
+        }
+        saveFinalExamSelection();
+        updateFinalWordCount();
+      };
+    });
+    finalWordModal.querySelectorAll<HTMLInputElement>("[data-final-topic]").forEach((checkbox) => {
+      checkbox.onchange = () => {
+        const topic = checkbox.dataset.finalTopic!;
+        const topicWords = finalWordsByTopic.get(topic) || [];
+        for (const item of topicWords) {
+          const wordId = writingWordId(item);
+          if (checkbox.checked) selectedWordIds.add(wordId);
+          else selectedWordIds.delete(wordId);
         }
         saveFinalExamSelection();
         updateFinalWordCount();
