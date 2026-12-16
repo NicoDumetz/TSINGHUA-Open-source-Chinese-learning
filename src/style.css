@@ -2625,11 +2625,19 @@ footer > span:last-child svg {
 .final-word-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 16px;
   min-height: 0;
   padding: 14px 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.final-word-group {
+  min-width: 0;
+}
+.final-word-group > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .final-word-option {
   display: flex;
