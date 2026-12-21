@@ -42,6 +42,10 @@ function writingWordId(word: LessonVocabulary) {
   return `${word.lessonId}:${word.hanzi}`;
 }
 
+function writingCharacters(word: LessonVocabulary) {
+  return [...word.hanzi].filter((character) => /[\u3400-\u9fff]/u.test(character));
+}
+
 function saveFinalExamSelection() {
   try {
     localStorage.setItem(FINAL_EXAM_SELECTION_KEY, JSON.stringify([...selectedWordIds]));
@@ -70,7 +74,7 @@ function selectedWordCountLabel() {
 
 function practicePool() {
   return words.flatMap((word, wordIndex) =>
-    [...word.hanzi].flatMap((char, characterIndex) =>
+    writingCharacters(word).flatMap((char, characterIndex) =>
       selectedWordIds.has(writingWordId(word)) ? [{ wordIndex, characterIndex }] : [],
     ),
   );
@@ -112,7 +116,7 @@ function convertToneNumbers(value: string) {
 function normalizeTypedPinyin(value: string) {
   return convertToneNumbers(value)
     .replace(/\s*\/\s*/g, "/")
-    .replace(/[()（）-]/g, "")
+    .replace(/[()（）\-…⋯]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -190,7 +194,7 @@ function draw() {
   }
   const word = words[wordIndex];
   const localizedWord = wordText(word, getLanguage());
-  const letters = [...word.hanzi];
+  const letters = writingCharacters(word);
   const char = letters[characterIndex];
   const wordsByLesson = new Map<string, LessonVocabulary[]>();
   for (const item of words) {
@@ -211,7 +215,7 @@ function draw() {
       ["7. Verbes et activités", new Set(["是", "有", "没有", "在", "去", "来", "玩儿", "见", "开始", "上课", "下课", "知道", "认识", "听说", "介绍", "叫"])],
       ["8. Objets et loisirs", new Set(["自行车", "车", "钥匙", "桌子", "书", "课本", "词典", "杂志", "音乐", "电影", "事"])],
       ["9. Questions et démonstratifs", new Set(["什么", "谁", "哪", "哪儿", "那", "这", "吗", "呢"])],
-      ["10. Adjectifs et connecteurs", new Set(["好", "高兴", "对", "有名", "很", "也", "可是", "当然", "不", "太了", "就是", "不用"])],
+      ["10. Adjectifs et connecteurs", new Set(["好", "高兴", "对", "有名", "很", "也", "可是", "当然", "不", "太……了", "就是", "不用"])],
       ["11. Expressions courantes", new Set(["你好", "谢谢", "不客气", "请问", "对不起", "没关系", "不用谢", "没问题", "欢迎", "一下儿"])],
       ["12. Pronoms et particules", new Set(["我", "你", "他", "她", "您", "们", "我们", "的", "吧"])],
     ];

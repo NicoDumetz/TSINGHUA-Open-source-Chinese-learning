@@ -161,6 +161,10 @@ const entries = [
   ["昨天", "zuótiān", "yesterday"],
   ["中午", "zhōngwǔ", "noon"],
   ["两", "liǎng", "two (before a measure word)"],
+  ["来", "lái", "to come"],
+  ["去", "qù", "to go"],
+  ["太……了", "tài…le", "too; excessively"],
+  ["没有", "méi (yǒu)", "to not have"],
 ] as const;
 
 export const finalExamVocabulary: readonly LessonVocabulary[] = entries.map(
