@@ -149,6 +149,18 @@ const entries = [
   ["听说", "tīngshuō", "to have heard of"],
   ["有名", "yǒumíng", "famous; well-known"],
   ["当然", "dāngrán", "of course; certainly"],
+  ["前边", "qiánbian", "in front; ahead"],
+  ["外边", "wàibian", "outside"],
+  ["里边", "lǐbian", "inside"],
+  ["外", "wài", "outside; outer"],
+  ["前", "qián", "front; before"],
+  ["后", "hòu", "back; behind; after"],
+  ["楼下", "lóuxià", "downstairs"],
+  ["小时", "xiǎoshí", "hour"],
+  ["分钟", "fēnzhōng", "minute"],
+  ["昨天", "zuótiān", "yesterday"],
+  ["中午", "zhōngwǔ", "noon"],
+  ["两", "liǎng", "two (before a measure word)"],
 ] as const;
 
 export const finalExamVocabulary: readonly LessonVocabulary[] = entries.map(
